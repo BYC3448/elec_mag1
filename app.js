@@ -988,9 +988,9 @@ function updateForcesAndVelocity() {
   // Calculate Velocity vectors
   // v = omega x r. For circular orbit, velocity is tangent.
   // Left side at z_local = w/2. In world: pos = (x, y, z).
-  // Velocity direction: tangent CCW viewed from top: (-z_world, 0, x_world)
-  const velDirLeft = new THREE.Vector3(-worldPosLeft.z, 0, worldPosLeft.x).normalize();
-  const velDirRight = new THREE.Vector3(-worldPosRight.z, 0, worldPosRight.x).normalize();
+  // Velocity direction: tangent CCW viewed from top: (z_world, 0, -x_world)
+  const velDirLeft = new THREE.Vector3(worldPosLeft.z, 0, -worldPosLeft.x).normalize();
+  const velDirRight = new THREE.Vector3(worldPosRight.z, 0, -worldPosRight.x).normalize();
 
   // If rotating clockwise (omega < 0), flip velocity vectors
   if (omega < 0) {
