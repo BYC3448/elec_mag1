@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 전자기 유도 발전기 시뮬레이터 (AC/DC)</title>
+  <meta name="description" content="균일한 자기장 속에서 회전하는 사각형 도선과 정류자를 시각화하여 교류(AC) 및 직류(DC) 발전기의 작동 원리를 탐구하는 대화형 3D 물리 시뮬레이터입니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Three.js and OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="app-container">
+    <!-- 3D Viewport Background -->
+    <div id="canvas-container" aria-label="3D 발전기 시각화 영역"></div>
+
+    <!-- UI Overlay -->
+    <div id="ui-overlay">
+      <!-- Top Header HUD -->
+      <header id="main-header">
+        <div class="header-logo">
+          <div class="pulse-indicator"></div>
+          <h1>ELECTROMAGNETIC INDUCTION SIMULATOR</h1>
+        </div>
+        <div class="system-status">
+          <span class="status-label">SYSTEM STATE:</span>
+          <span id="system-status-val" class="status-value running">RUNNING</span>
+        </div>
+      </header>
+
+      <!-- Left Sidebar: Controls -->
+      <aside id="controls-panel" class="glass-panel" aria-label="시뮬레이터 제어판">
+        <section class="panel-section">
+          <h2>GENERATOR SETTINGS</h2>
+          
+          <!-- Generator Mode Toggle -->
+          <div class="control-group">
+            <label class="group-label">출력 방식 선택 (Mode)</label>
+            <div class="mode-toggle-container">
+              <button id="mode-ac-btn" class="mode-btn active" title="두 개의 슬립링을 사용하여 교류를 출력합니다.">
+                <span>AC</span> (슬립링)
+              </button>
+              <button id="mode-dc-btn" class="mode-btn" title="반원 모양의 정류자를 사용하여 한 방향의 직류를 출력합니다.">
+                <span>DC</span> (정류자)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>PHYSICAL VARIABLES</h2>
+          
+          <!-- Rotation Speed -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="speed-slider">회전 속도 (Angular Speed)</label>
+              <span id="speed-val" class="slider-val">30 RPM</span>
+            </div>
+            <input type="range" id="speed-slider" min="-90" max="90" step="5" value="30" class="neon-slider">
+          </div>
+
+          <!-- Magnetic Field Strength -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="bfield-slider">자기장 세기 (Magnetic Field B)</label>
+              <span id="bfield-val" class="slider-val">0.5 T</span>
+            </div>
+            <input type="range" id="bfield-slider" min="0.1" max="1.0" step="0.05" value="0.5" class="neon-slider">
+          </div>
+
+          <!-- Coil Turns -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="turns-slider">도선 감은 수 (Coil Turns N)</label>
+              <span id="turns-val" class="slider-val">10 Turns</span>
+            </div>
+            <input type="range" id="turns-slider" min="1" max="25" step="1" value="10" class="neon-slider">
+          </div>
+
+          <!-- Coil Width -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="width-slider">도선 너비 (Coil Width)</label>
+              <span id="width-val" class="slider-val">2.0 m</span>
+            </div>
+            <input type="range" id="width-slider" min="1.0" max="3.0" step="0.1" value="2.0" class="neon-slider">
+          </div>
+
+          <!-- Coil Height -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label for="height-slider">도선 높이 (Coil Height)</label>
+              <span id="height-val" class="slider-val">2.0 m</span>
+            </div>
+            <input type="range" id="height-slider" min="1.0" max="3.0" step="0.1" value="2.0" class="neon-slider">
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>VISUAL AIDS</h2>
+          
+          <div class="checkbox-group">
+            <label class="neon-checkbox">
+              <input type="checkbox" id="show-bfield-cb" checked>
+              <span class="checkmark"></span>
+              자기력선 표시 (B-Field Lines)
+            </label>
+            <label class="neon-checkbox">
+              <input type="checkbox" id="show-current-cb" checked>
+              <span class="checkmark"></span>
+              유도 전류 방향 흐름 (Current Flow)
+            </label>
+            <label class="neon-checkbox">
+              <input type="checkbox" id="show-force-cb" checked>
+              <span class="checkmark"></span>
+              로런츠 힘 표시 (Lorentz Force F)
+            </label>
+            <label class="neon-checkbox">
+              <input type="checkbox" id="show-labels-cb" checked>
+              <span class="checkmark"></span>
+              3D 라벨 표시 (N/S/F/v)
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Sidebar: Live Telemetry & Cameras -->
+      <aside id="telemetry-panel" class="glass-panel" aria-label="원격 측정 및 정보 패널">
+        <section class="panel-section">
+          <h2>REAL-TIME STATS</h2>
+          
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-title">회전 각도 (θ)</span>
+              <span id="stat-angle" class="stat-value">0.0°</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-title">자기선속 (Φ)</span>
+              <span id="stat-flux" class="stat-value">0.00 Wb</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-title">유도 기전력 (V)</span>
+              <span id="stat-voltage" class="stat-value">0.00 V</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-title">전류 극성 (Polarity)</span>
+              <span id="stat-polarity" class="stat-value polarity-plus">+</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>CAMERA PRESETS</h2>
+          <div class="camera-grid">
+            <button id="cam-perspective-btn" class="cam-btn active">전체 (Perspective)</button>
+            <button id="cam-top-btn" class="cam-btn">위 (Top View)</button>
+            <button id="cam-side-btn" class="cam-btn">옆 (Side View)</button>
+            <button id="cam-commutator-btn" class="cam-btn text-glow-yellow">정류자 집중 (Focus)</button>
+          </div>
+        </section>
+
+        <section class="panel-section math-explanation">
+          <h2>PHYSICS LAW</h2>
+          <div class="math-card">
+            <div class="formula">Φ = B · A · sin(θ)</div>
+            <p class="formula-desc">자기선속: 자기장(B)과 코일 단면적(A)의 곱에 비례</p>
+            <hr class="panel-divider">
+            <div class="formula text-glow-red">V = -N · (dΦ / dt)</div>
+            <div class="formula-deriv">V = N · B · A · ω · cos(θ)</div>
+            <p class="formula-desc">패러데이 전자기 유도: 시간에 따른 자기선속 변화율에 기전력(V)이 비례</p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Bottom Panel: Simulation Timeline & Oscilloscope -->
+      <footer id="bottom-panel" class="glass-panel" aria-label="오실로스코프 및 타임라인">
+        <!-- Playback Controls -->
+        <div class="playback-controls">
+          <button id="play-btn" class="control-circle-btn pause" title="일시정지/재생"></button>
+          <button id="step-prev-btn" class="control-circle-btn step-prev" title="이전 프레임 (-5°)"></button>
+          <button id="step-next-btn" class="control-circle-btn step-next" title="다음 프레임 (+5°)"></button>
+          <button id="reset-btn" class="control-circle-btn reset" title="초기화"></button>
+        </div>
+
+        <!-- Oscilloscope Canvas Chart -->
+        <div class="oscilloscope-container">
+          <div class="oscilloscope-header">
+            <h3>REAL-TIME OSCILLOSCOPE (VOLTAGE GRAPH)</h3>
+            <div class="graph-legend">
+              <span class="legend-item"><span class="legend-color ac"></span>AC (기전력)</span>
+              <span class="legend-item"><span class="legend-color dc"></span>DC (출력)</span>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="oscilloscope-canvas"></canvas>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
