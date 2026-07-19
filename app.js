@@ -735,7 +735,9 @@ function buildFieldLines() {
 
 function setupRotorParticles() {
   // Clear old
-  rotorParticles.forEach(p => rotorGroup.remove(p.mesh));
+  rotorParticles.forEach(p => {
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+  });
   rotorParticles = [];
 
   const particleCount = 20;
@@ -754,9 +756,15 @@ function setupRotorParticles() {
 
 function setupExternalParticles() {
   // Clear old
-  extParticles1.forEach(p => scene.remove(p.mesh));
-  extParticles2.forEach(p => scene.remove(p.mesh));
-  extParticles3.forEach(p => scene.remove(p.mesh));
+  extParticles1.forEach(p => {
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+  });
+  extParticles2.forEach(p => {
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+  });
+  extParticles3.forEach(p => {
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+  });
   extParticles1 = [];
   extParticles2 = [];
   extParticles3 = [];
